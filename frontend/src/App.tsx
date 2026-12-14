@@ -1,3 +1,4 @@
+import { MadeWithLilapixel } from "./MadeWithLilapixel";
 import {
   useCallback,
   useEffect,
@@ -532,7 +533,7 @@ export function App() {
           <a href="/datenschutz">{t("footerPrivacy")}</a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/thosor87/fragKIm" target="_blank" rel="noopener noreferrer">{t("footerSource")}</a>
-          <a href="https://www.lilapixel.de/digital/fragkim" target="_blank" rel="noopener noreferrer">Ein Werkzeug von LILAPIXEL</a>
+          <MadeWithLilapixel href="https://www.lilapixel.de/digital/fragkim" wort="var(--lp-wort, #660066)" />
         </nav>
       </footer>
 
