@@ -290,7 +290,7 @@ const DATENSCHUTZ_BODY = `
   <p>
     Diese Anwendung nutzt <strong>Umami</strong>, eine datenschutzfreundliche,
     selbst gehostete Webanalyse-Software, betrieben auf eigenem Server
-    unter <code>analytics.soring.de</code>.
+    unter <code>analytics.lilapixel.de</code>.
   </p>
   <p>Umami ist so konfiguriert, dass:</p>
   <ul>
