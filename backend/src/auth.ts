@@ -5,8 +5,8 @@ import { config } from "./config.js";
 const COOKIE = "fragkim_session";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 Tage
 
-// Umami: anonymes, cookieless Webanalyse, selbst gehostet (analytics.soring.de)
-const UMAMI_SCRIPT = `<script defer src="https://analytics.soring.de/script.js" data-website-id="80b5fe08-2b0d-4c67-8c46-6d814f42d2ae"></script>`;
+// Umami: anonymes, cookieless Webanalyse, selbst gehostet (analytics.lilapixel.de)
+const UMAMI_SCRIPT = `<script defer src="https://analytics.lilapixel.de/script.js" data-website-id="80b5fe08-2b0d-4c67-8c46-6d814f42d2ae"></script>`;
 
 function tokenFromPassword(pw: string): string {
   return createHash("sha256").update(pw).digest("hex");
