@@ -177,6 +177,8 @@ const LOGIN_PAGE = (error?: string): string => `<!doctype html>
       <a href="/datenschutz">Datenschutz</a>
       <span>·</span>
       <a href="https://github.com/thosor87/fragKIm" target="_blank" rel="noopener noreferrer">Quellcode</a>
+      <span>·</span>
+      <a href="https://www.lilapixel.de/digital/fragkim" target="_blank" rel="noopener noreferrer">Ein Werkzeug von LILAPIXEL</a>
     </nav>
   </div>
 </body>
