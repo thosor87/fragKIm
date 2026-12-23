@@ -64,6 +64,8 @@ export const config = {
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS ?? 60_000),
   rateLimitAsk: Number(process.env.RATE_LIMIT_ASK ?? 30),
   rateLimitMedia: Number(process.env.RATE_LIMIT_MEDIA ?? 20),
+  // Anmeldeversuche (Passwort oder Magic-Link) pro IP und Fenster. 0 = aus.
+  rateLimitLogin: Number(process.env.RATE_LIMIT_LOGIN ?? 10),
 
   requireMistralKey: () => required("MISTRAL_API_KEY"),
 };

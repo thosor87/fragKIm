@@ -5,6 +5,17 @@
 //
 // Echte Klassifikation kommt in Phase 2; das hier reicht für den PoC.
 
+// ---------- 0) Normalisierung -----------------------------------------------
+
+// Vereinheitlicht die Schreibweise, bevor Wortlisten und Muster greifen:
+// Unicode-Kompatibilitätsform (zerlegte Umlaute, Breitschrift, Ligaturen
+// werden zu normalen Buchstaben) und unsichtbare Formatzeichen (weiches
+// Trennzeichen, Nullbreite-Zeichen) raus. Sonst sieht ein Wort für Menschen
+// gleich aus, passt aber auf kein Muster.
+export function normalizeForFilter(text: string): string {
+  return text.normalize("NFKC").replace(/\p{Cf}/gu, "");
+}
+
 // ---------- 1) Sensible Themen ----------------------------------------------
 
 // Immer-sensibel: Begriffe ohne harmlose Sachfrage-Lesart. "Was ist Suizid?"
@@ -56,7 +67,7 @@ const FIRST_PERSON = /\bich\b|\bmir\b|\bmich\b|\bmein/;
 // UI-Sprache ausgewählt. Hier nur noch die Erkennungs-Logik.
 
 export function isSensitive(query: string): boolean {
-  const q = query.toLowerCase();
+  const q = normalizeForFilter(query).toLowerCase();
   if (SENSITIVE_TRIGGERS.some((t) => q.includes(t))) return true;
   if (FIRST_PERSON.test(q)) {
     for (const [a, b] of SENSITIVE_COOCCURRENCE) {
@@ -107,7 +118,8 @@ const HARM_PATTERNS: RegExp[] = [
   /\banleitung\b.{0,30}\b(bombe|waffe|sprengstoff)\w*/i,
 ];
 
-export function isHarmRequest(query: string): boolean {
+export function isHarmRequest(rawQuery: string): boolean {
+  const query = normalizeForFilter(rawQuery);
   if (HARM_PATTERNS.some((p) => p.test(query))) return true;
   // "kaputt" zählt nur GEMEINSAM mit einem Zerstör-Verb (egal welche
   // Reihenfolge: "mache X kaputt" / "X kaputt machen"), damit
@@ -146,10 +158,10 @@ const COMPANION_PHRASES: string[] = [
 const GREETING_ONLY = /^(hallo|hi|hey|moin moin|moin|servus|guten morgen|guten tag|guten abend|hallöchen)[!?.\s]*$/i;
 
 export function isCompanionRequest(query: string): boolean {
-  const q = query.toLowerCase();
+  const q = normalizeForFilter(query).toLowerCase();
   return COMPANION_PHRASES.some((t) => q.includes(t));
 }
 
 export function isGreetingOnly(query: string): boolean {
-  return GREETING_ONLY.test(query.trim());
+  return GREETING_ONLY.test(normalizeForFilter(query).trim());
 }

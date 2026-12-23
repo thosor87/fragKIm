@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { config } from "./config.js";
+import { makeRateLimiter } from "./rate-limit.js";
 
 const COOKIE = "fragkim_session";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 Tage
@@ -191,6 +192,17 @@ export function registerAuth(app: FastifyInstance): void {
   const expectedToken = tokenFromPassword(config.demoPassword);
   const cookieSecure = config.nodeEnv === "production";
 
+  // Bremst das Durchprobieren des Zugangs: zählt Passwort-Anmeldungen und
+  // falsche Magic-Link-Werte gemeinsam pro IP.
+  const loginLimit =
+    config.rateLimitLogin > 0
+      ? makeRateLimiter({
+          windowMs: config.rateLimitWindowMs,
+          max: config.rateLimitLogin,
+          name: "login",
+        })
+      : undefined;
+
   function setSession(reply: FastifyReply): void {
     reply.setCookie(COOKIE, expectedToken, {
       path: "/",
@@ -241,12 +253,20 @@ export function registerAuth(app: FastifyInstance): void {
       return reply;
     }
 
+    if (k && loginLimit) {
+      await loginLimit(req, reply);
+      if (reply.sent) return reply;
+    }
+
     if (hasValidCookie(req)) return;
 
     // API-Calls → 401 JSON
+    // Wichtig: mit reply.send() antworten und reply zurückgeben. Ein bloßer
+    // Rückgabewert beendet die Anfrage in einem async-Hook nicht, die Route
+    // liefe danach trotzdem (Wächter: test/haertung.test.ts).
     if (req.url.startsWith("/api/")) {
-      reply.code(401);
-      return { error: "Bitte zuerst einloggen." };
+      reply.code(401).send({ error: "Bitte zuerst einloggen." });
+      return reply;
     }
     // Asset-artige Pfade (gehashtes JS/CSS, Bilder etc.): kein Login-HTML
     // zurueckgeben. Sonst laedt ein Browser HTML als JS-Modul → MIME-Crash.
@@ -265,7 +285,7 @@ export function registerAuth(app: FastifyInstance): void {
   });
 
   // Login-Endpoint: akzeptiert form-urlencoded oder JSON
-  app.post<{ Body: { password?: string } }>("/api/login", async (req, reply) => {
+  app.post<{ Body: { password?: string } }>("/api/login", { preHandler: loginLimit }, async (req, reply) => {
     const pw = (req.body?.password ?? "").toString();
     if (!pw || !safeEqual(tokenFromPassword(pw), expectedToken)) {
       reply.type("text/html").send(LOGIN_PAGE("Passwort falsch."));
