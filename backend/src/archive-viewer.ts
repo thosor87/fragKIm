@@ -170,7 +170,13 @@ export function registerArchiveViewer(app: FastifyInstance): void {
         reply.code(404);
         return { error: "Unbekanntes Wiki." };
       }
-      const decodedTitle = decodeURIComponent(title).replace(/_/g, " ");
+      let decodedTitle: string;
+      try {
+        decodedTitle = decodeURIComponent(title).replace(/_/g, " ");
+      } catch {
+        reply.code(400);
+        return { error: "Ungültiger Titel." };
+      }
       const idx = archiveIndex();
       if (!idx.enabled()) {
         reply.code(503);

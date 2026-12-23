@@ -13,6 +13,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - Mistral-Generator wiederholt bei kurzzeitigen Fehlern (429/5xx/Netzwerk)
   einmal, statt sofort „Etwas ist schiefgegangen" zu zeigen.
 
+### Sicherheit
+- **Härtung** von Zugangsschutz und Filtern: Anmeldebremse pro IP
+  (`RATE_LIMIT_LOGIN`), Sicherheitskopfzeilen auf allen Antworten, die
+  Vorfilter erkennen Begriffe unabhängig von der Unicode-Schreibweise, und
+  umgeschriebene Folgefragen laufen erneut durch Filter und Moderation.
+  Wächtertests in `backend/test/haertung.test.ts` und
+  `backend/test/pipeline-folgefrage.test.ts`.
+
 ### Behoben
 - **Mistral-Modellnamen per Env setzbar** (`MISTRAL_CHAT_MODEL`,
   `MISTRAL_MODERATION_MODEL`; Default Chat jetzt exakt `mistral-small-2603`). Der Alias

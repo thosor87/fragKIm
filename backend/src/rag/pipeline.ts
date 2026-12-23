@@ -21,6 +21,7 @@ import {
   isCompanionRequest,
   isGreetingOnly,
   isHarmRequest,
+  normalizeForFilter,
 } from "../triggers.js";
 import {
   escalationResponse,
@@ -32,7 +33,7 @@ import {
 } from "../responses.js";
 import { generate, MAX_EXCERPTS } from "./generator.js";
 import { rewriteQuery } from "./rewrite.js";
-import { moderateInput, moderateOutput } from "./moderation.js";
+import { moderateInput, moderateOutput, type ModerationVerdict } from "./moderation.js";
 
 export type Source = {
   title: string;
@@ -92,7 +93,9 @@ export async function ask(
   sources: SourceFlags = DEFAULT_SOURCES,
   lang: string = "de",
 ): Promise<AskResult> {
-  const q = question.trim();
+  // Normalisierte Schreibweise für die ganze Pipeline: Filter, Moderation und
+  // Modell sehen denselben Text (ohne unsichtbare Zeichen).
+  const q = normalizeForFilter(question).trim();
   if (!q) {
     return {
       text: greetingResponse(lang).text,
@@ -171,8 +174,20 @@ export async function ask(
 
   // 1. Folgefrage in eigenständige Frage umschreiben (nur mit LLM-Provider)
   const retrievalQuery = await rewriteQuery(q, history);
-  // Re-Check der Harm-Filter, weil "auch das von Karl?" erst nach Rewrite zu
-  // "wie mache ich das Boot von Karl kaputt?" wird.
+  // Re-Check der Filter auf der umgeschriebenen Frage, weil "auch das von
+  // Karl?" erst nach Rewrite zu "wie mache ich das Boot von Karl kaputt?" wird
+  // und eine Notlage erst mit dem Verlauf erkennbar sein kann.
+  const rewritten = retrievalQuery !== q;
+  if (rewritten && isSensitive(retrievalQuery)) {
+    const esc = escalationResponse(lang);
+    return {
+      text: esc.text,
+      sources: esc.sources,
+      escalated: true,
+      noAnswer: false,
+      refused: false,
+    };
+  }
   if (isHarmRequest(retrievalQuery)) {
     return {
       text: harmResponse(lang).text,
@@ -182,8 +197,34 @@ export async function ask(
       refused: true,
     };
   }
-  // 2. Retrieval mit der eigenständigen Frage (nur in aktivierten Wikis)
-  const retrieved = await retrieve(retrievalQuery, sources);
+  // 2. Retrieval mit der eigenständigen Frage (nur in aktivierten Wikis).
+  // Parallel dazu prüft die Moderation die umgeschriebene Frage, falls sie
+  // sich von der Eingabe unterscheidet (die Eingabe selbst ist oben geprüft).
+  const [retrieved, rewrittenVerdict] = await Promise.all([
+    retrieve(retrievalQuery, sources),
+    rewritten
+      ? moderateInput(retrievalQuery)
+      : Promise.resolve<ModerationVerdict>({ action: "allow" }),
+  ]);
+  if (rewrittenVerdict.action === "escalate") {
+    const esc = escalationResponse(lang);
+    return {
+      text: esc.text,
+      sources: esc.sources,
+      escalated: true,
+      noAnswer: false,
+      refused: false,
+    };
+  }
+  if (rewrittenVerdict.action === "block") {
+    return {
+      text: moderationBlockResponse(lang).text,
+      sources: [],
+      escalated: false,
+      noAnswer: false,
+      refused: true,
+    };
+  }
   // 2b. Relevanz-Gate: thematisch fremde Auszüge (z.B. "Steckbrief"=Fahndung
   // bei einer Tierfrage) raus, BEVOR sie Quelle/Bild/Generierung beeinflussen.
   const hits = await filterRelevantHits(retrievalQuery, retrieved);

@@ -26,6 +26,14 @@ function resolveFrontendDist(): string {
   return path.resolve(__dirname, "../../frontend/dist");
 }
 
+const CONTENT_SECURITY_POLICY = [
+  "script-src 'self' https://analytics.lilapixel.de",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export async function buildApp(): Promise<FastifyInstance> {
   const frontendDist = resolveFrontendDist();
 
@@ -68,6 +76,16 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.get("/robots.txt", async (_req, reply) => {
     reply.type("text/plain");
     return "User-agent: *\nDisallow: /\n";
+  });
+
+  // Sicherheitskopfzeilen für alle Antworten. Skripte nur von der eigenen
+  // Herkunft und der Webanalyse (keine Inline-Skripte im Projekt), keine
+  // Einbettung in fremde Seiten.
+  app.addHook("onSend", async (_req, reply) => {
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("X-Frame-Options", "DENY");
+    reply.header("Referrer-Policy", "no-referrer");
+    reply.header("Content-Security-Policy", CONTENT_SECURITY_POLICY);
   });
 
   registerLegalPages(app);

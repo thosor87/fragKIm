@@ -14,6 +14,12 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 type Bucket = { count: number; resetAt: number };
 
 function clientIp(req: FastifyRequest): string {
+  // Auf Fly hängt der Proxy die echte Adresse nur an X-Forwarded-For an; der
+  // erste Eintrag käme dort vom Aufrufer. Fly-Client-IP setzt der Proxy selbst.
+  if (process.env.FLY_APP_NAME) {
+    const fly = req.headers["fly-client-ip"];
+    if (typeof fly === "string" && fly.length > 0) return fly.trim();
+  }
   const xff = req.headers["x-forwarded-for"];
   if (typeof xff === "string" && xff.length > 0) {
     return xff.split(",")[0]!.trim();

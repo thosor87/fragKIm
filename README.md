@@ -234,6 +234,7 @@ Vercel). Geheimnisse stehen nie im Code.
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Zeitfenster des Rate-Limits |
 | `RATE_LIMIT_ASK` | `30` | Anfragen/Fenster/IP auf `/api/ask` (0 = aus) |
 | `RATE_LIMIT_MEDIA` | `20` | Anfragen/Fenster/IP auf `/api/speak` + `/api/transcribe` |
+| `RATE_LIMIT_LOGIN` | `10` | Anmeldeversuche/Fenster/IP (Passwort und Magic-Link, 0 = aus) |
 | `QDRANT_URL` / `QDRANT_API_KEY` / `QDRANT_COLLECTION` | localhost / – / `klexikon` | nur bei lokalem Retrieval |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | localhost / `qwen2.5:7b` | nur bei `LLM_PROVIDER=ollama` |
 | `CRAWLER_CONTACT` | `anonymous` | E-Mail im User-Agent für die ZUM-Admins |
@@ -270,7 +271,7 @@ Login; öffentlich erreichbar sind nur wenige Pfade.
 ```
 
 Rate-Limit pro IP: `/api/ask` 30/min, `/api/speak` + `/api/transcribe`
-zusammen 20/min (konfigurierbar).
+zusammen 20/min, Anmeldeversuche 10/min (konfigurierbar).
 
 ## Architektur
 
