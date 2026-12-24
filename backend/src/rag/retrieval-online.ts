@@ -125,7 +125,7 @@ function extractFirstImage(html: string, baseOrigin: string): string | undefined
   return url;
 }
 
-function htmlToText(html: string): string {
+export function htmlToText(html: string): string {
   let out = html;
   out = out.replace(/<style[\s\S]*?<\/style>/gi, "");
   out = out.replace(/<script[\s\S]*?<\/script>/gi, "");
@@ -137,11 +137,12 @@ function htmlToText(html: string): string {
   out = out.replace(/<[^>]+>/g, "");
   out = out
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    // zuletzt, sonst würde "&amp;lt;" doppelt zu "<" aufgelöst
+    .replace(/&amp;/g, "&");
   out = out
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
@@ -198,10 +199,10 @@ const STOPWORDS = new Set([
   "laufen", "läuft", "macht", "geht",
 ]);
 
-function reduceQuery(q: string): string {
+export function reduceQuery(q: string): string {
   const tokens = q
     .toLowerCase()
-    .replace(/[?!.,;:()"„""'']/g, " ")
+    .replace(/[?!.,;:()"„“”'‚‘’]/g, " ")
     .split(/\s+/)
     .filter((t) => t.length > 1 && !STOPWORDS.has(t));
   return tokens.join(" ").trim();

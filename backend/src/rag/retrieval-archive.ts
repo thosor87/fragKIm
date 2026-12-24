@@ -163,7 +163,7 @@ class ArchiveIndex {
       "denn", "weil", "wenn", "dass",
     ]);
     const tokens = q
-      .replace(/[?!.,;:()"„""'']/g, " ")
+      .replace(/[?!.,;:()"„“”'‚‘’]/g, " ")
       .split(/\s+/)
       .filter((t) => t.length > 2 && !STOPWORDS.has(t));
 
