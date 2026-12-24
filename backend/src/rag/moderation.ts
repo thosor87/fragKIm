@@ -13,7 +13,7 @@
 // der harte System-Prompt bleiben als erste Verteidigung bestehen; ein Ausfall
 // der Moderation soll nicht jede harmlose Frage blockieren.
 
-import { mistralCall } from "./mistral-throttle.js";
+import { mistralCall, getMistral } from "./mistral-throttle.js";
 import { config } from "../config.js";
 
 export type ModerationVerdict =
@@ -54,8 +54,6 @@ function isSelfharm(
   return !!categories[SELFHARM] || (scores[SELFHARM] ?? 0) >= SELFHARM_SCORE_THRESHOLD;
 }
 
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
-
 type ModerationResult = {
   categories?: Record<string, boolean>;
   categoryScores?: Record<string, number>;
@@ -92,19 +90,13 @@ export function classifyInput(
   return { action: "allow" };
 }
 
-// Rückwärtskompatibler Alias (frühere Tests/Imports).
-export const classify = classifyOutput;
-
 // --- API-Aufruf ------------------------------------------------------------
 
 async function runModeration(text: string): Promise<ModerationResult | null> {
   if (config.llmProvider !== "mistral") return null;
   if (!text.trim()) return null;
-  if (!mistralClient) {
-    const { Mistral } = await import("@mistralai/mistralai");
-    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-  }
-  const res = await mistralCall(() => mistralClient!.classifiers.moderate({
+  const mistral = await getMistral();
+  const res = await mistralCall(() => mistral.classifiers.moderate({
     model: config.mistralModerationModel,
     inputs: [text],
   }));

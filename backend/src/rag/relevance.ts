@@ -14,7 +14,7 @@
 // Im Sinne der Architektur-Leitplanke "Quelle vor Generierung": lieber eine
 // ehrliche Lücke als eine Antwort mit thematisch fremder Quelle/Bild.
 
-import { mistralCall } from "./mistral-throttle.js";
+import { mistralCall, getMistral } from "./mistral-throttle.js";
 import { config } from "../config.js";
 import type { Hit } from "./qdrant.js";
 
@@ -26,8 +26,6 @@ Ein Auszug passt nur, wenn er dasselbe Thema behandelt wie die Frage. Beispiele 
 
 Antworte NUR mit den Nummern der passenden Auszüge, kommagetrennt (z.B. "1, 3").
 Passt KEIN Auszug, antworte exakt mit "KEINE".`;
-
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
 
 // Wertet die Modellantwort aus. Rückgabe:
 //   number[]  -> 0-basierte Indizes der passenden Auszüge (auch [] = keiner)
@@ -60,10 +58,7 @@ export async function filterRelevantHits(
   if (config.llmProvider !== "mistral") return hits;
   if (hits.length < 2) return hits;
 
-  if (!mistralClient) {
-    const { Mistral } = await import("@mistralai/mistralai");
-    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-  }
+  const mistral = await getMistral();
 
   const excerpts = hits
     .map((h, i) => `[Auszug ${i + 1}] ${h.payload.title}\n${h.payload.text.slice(0, 500)}`)
@@ -71,7 +66,7 @@ export async function filterRelevantHits(
   const userPrompt = `Frage des Kindes: "${question}"\n\nAuszüge:\n${excerpts}\n\nWelche Auszüge passen thematisch zur Frage? Nummern kommagetrennt oder "KEINE".`;
 
   try {
-    const res = await mistralCall(() => mistralClient!.chat.complete({
+    const res = await mistralCall(() => mistral.chat.complete({
       model: config.mistralChatModel,
       temperature: 0,
       maxTokens: 20,
