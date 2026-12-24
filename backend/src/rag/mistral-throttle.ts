@@ -6,6 +6,8 @@
 // "Rate limit exceeded". Deshalb: Mindestabstand zwischen Aufrufen (pro
 // Prozess) und Backoff-Retry bei 429/5xx/Netzwerkfehlern.
 
+import { config } from "../config.js";
+
 const MIN_INTERVAL_MS = Number(process.env.MISTRAL_MIN_INTERVAL_MS ?? 1100);
 const MAX_RETRIES = Number(process.env.MISTRAL_MAX_RETRIES ?? 1);
 
@@ -49,4 +51,16 @@ export async function mistralCall<T>(fn: () => Promise<T>): Promise<T> {
 /** Mistral-Rate-Limit (429), auch nach Retries. */
 export function isRateLimited(err: unknown): boolean {
   return (err as { statusCode?: number })?.statusCode === 429;
+}
+
+type MistralClient = import("@mistralai/mistralai").Mistral;
+let mistralClient: MistralClient | null = null;
+
+/** Gemeinsamer, lazy erzeugter Mistral-Client (ein Client pro Prozess). */
+export async function getMistral(): Promise<MistralClient> {
+  if (!mistralClient) {
+    const { Mistral } = await import("@mistralai/mistralai");
+    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
+  }
+  return mistralClient;
 }

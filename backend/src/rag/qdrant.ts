@@ -63,15 +63,3 @@ export async function searchChunks(
     payload: r.payload as unknown as KlexikonPayload,
   }));
 }
-
-export async function ensureCollection(vectorSize: number): Promise<void> {
-  const qdrant = await getQdrant();
-  const collections = await qdrant.getCollections();
-  const exists = collections.collections.some(
-    (c) => c.name === config.qdrantCollection,
-  );
-  if (exists) return;
-  await qdrant.createCollection(config.qdrantCollection, {
-    vectors: { size: vectorSize, distance: "Cosine" },
-  });
-}

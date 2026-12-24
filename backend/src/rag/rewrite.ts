@@ -4,7 +4,7 @@
 //
 // Ohne diesen Schritt scheitert Retrieval an Pronomen und Folgefragen.
 
-import { mistralCall } from "./mistral-throttle.js";
+import { mistralCall, getMistral } from "./mistral-throttle.js";
 import { config } from "../config.js";
 import type { ChatTurn } from "./pipeline.js";
 
@@ -30,8 +30,6 @@ Beispiel 3:
 Verlauf: (leer)
 Aktuelle Frage: "Was ist ein Vulkan?"
 Umgeschriebene Frage: Was ist ein Vulkan?`;
-
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
 
 function buildRewritePrompt(question: string, history: ChatTurn[]): string {
   if (history.length === 0) return `Verlauf: (leer)\nAktuelle Frage: "${question}"\nUmgeschriebene Frage:`;
@@ -60,11 +58,8 @@ export async function rewriteQuery(
 
   if (history.length === 0) return question;
   try {
-    if (!mistralClient) {
-      const { Mistral } = await import("@mistralai/mistralai");
-      mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-    }
-    const res = await mistralCall(() => mistralClient!.chat.complete({
+    const mistral = await getMistral();
+    const res = await mistralCall(() => mistral.chat.complete({
       model: config.mistralChatModel,
       temperature: 0,
       maxTokens: 100,

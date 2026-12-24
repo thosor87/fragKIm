@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { getMistral } from "./mistral-throttle.js";
 
 // E5-Modelle erwarten Prefixes:
 //   "query: <text>"   für Suchanfragen
@@ -53,14 +54,9 @@ async function localEmbedMany(
   return result;
 }
 
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
-
 async function mistralEmbedMany(texts: string[]): Promise<number[][]> {
-  if (!mistralClient) {
-    const { Mistral } = await import("@mistralai/mistralai");
-    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-  }
-  const res = await mistralClient.embeddings.create({
+  const mistral = await getMistral();
+  const res = await mistral.embeddings.create({
     model: "mistral-embed",
     inputs: texts,
   });

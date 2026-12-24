@@ -1,4 +1,4 @@
-import { mistralCall } from "./mistral-throttle.js";
+import { mistralCall, getMistral } from "./mistral-throttle.js";
 import { config } from "../config.js";
 import type { Hit } from "./qdrant.js";
 import type { ChatTurn } from "./pipeline.js";
@@ -182,8 +182,6 @@ async function ollamaGenerate(
 
 // --- Mistral-Generator -----------------------------------------------------
 
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
-
 function buildUserPrompt(
   question: string,
   hits: Hit[],
@@ -243,10 +241,7 @@ async function mistralGenerate(
   allgemeinwissenAllowed: boolean,
   lang: string,
 ): Promise<GenerateResult> {
-  if (!mistralClient) {
-    const { Mistral } = await import("@mistralai/mistralai");
-    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-  }
+  const mistral = await getMistral();
   const trimmedHistory = history.slice(-6).map((h) => ({
     role: h.role === "user" ? ("user" as const) : ("assistant" as const),
     content: h.content,
@@ -254,7 +249,6 @@ async function mistralGenerate(
   // Immer auf Deutsch generieren (zuverlaessig gegroundet), danach ggf.
   // uebersetzen. Das ist robuster als Mistral-small direkt mehrsprachig
   // antworten zu lassen.
-  const client = mistralClient;
   const request = {
     model: config.mistralChatModel,
     temperature: 0.2,
@@ -267,7 +261,7 @@ async function mistralGenerate(
       },
     ],
   };
-  const res = await mistralCall(() => client.chat.complete(request));
+  const res = await mistralCall(() => mistral.chat.complete(request));
   // Neuere Mistral-Modelle liefern `content` teils als Liste von Teilstücken
   // ({type:"text", text}) statt als String; Denk-Teile (type "thinking")
   // werden ignoriert.
@@ -348,9 +342,10 @@ async function finalizeAnswer(
 
 async function translateText(text: string, lang: string): Promise<string> {
   const name = LANG_NAMES[lang];
-  if (!name || lang === "de" || !mistralClient) return text;
+  if (!name || lang === "de" || config.llmProvider !== "mistral") return text;
   try {
-    const res = await mistralCall(() => mistralClient!.chat.complete({
+    const mistral = await getMistral();
+    const res = await mistralCall(() => mistral.chat.complete({
       model: config.mistralChatModel,
       temperature: 0,
       messages: [

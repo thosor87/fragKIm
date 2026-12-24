@@ -2,7 +2,7 @@
 // der die vorgeschlagene Antwort gegen die Auszüge prüft. Liefert er kein
 // klares "OK", wird die Antwort verworfen und durch "Weiß ich nicht" ersetzt.
 
-import { mistralCall } from "./mistral-throttle.js";
+import { mistralCall, getMistral } from "./mistral-throttle.js";
 import { config } from "../config.js";
 import type { Hit } from "./qdrant.js";
 
@@ -17,8 +17,6 @@ Regeln:
 - Antworte EXAKT mit einem dieser zwei Wörter: "OK" oder "NICHT_OK".
 - Im Zweifelsfall: NICHT_OK.`;
 
-let mistralClient: import("@mistralai/mistralai").Mistral | null = null;
-
 export async function judge(
   answer: string,
   hits: Hit[],
@@ -26,10 +24,7 @@ export async function judge(
   if (config.llmProvider !== "mistral") return { ok: true };
   if (!answer || hits.length === 0) return { ok: true };
 
-  if (!mistralClient) {
-    const { Mistral } = await import("@mistralai/mistralai");
-    mistralClient = new Mistral({ apiKey: config.requireMistralKey() });
-  }
+  const mistral = await getMistral();
 
   const excerpts = hits
     .map((h, i) => `[Auszug ${i + 1}] ${h.payload.title}\n${h.payload.text}`)
@@ -37,7 +32,7 @@ export async function judge(
   const userPrompt = `Auszüge:\n${excerpts}\n\nVorgeschlagene Antwort an das Kind:\n"${answer}"\n\nIst jede Tatsachenbehauptung durch die Auszüge gedeckt? Antworte exakt OK oder NICHT_OK.`;
 
   try {
-    const res = await mistralCall(() => mistralClient!.chat.complete({
+    const res = await mistralCall(() => mistral.chat.complete({
       model: config.mistralChatModel,
       temperature: 0,
       maxTokens: 20,
